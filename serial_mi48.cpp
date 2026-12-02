@@ -1,6 +1,7 @@
 #include "serial_mi48.hpp"
 #include <cctype>
 #include <cstdint>
+#include <chrono>
 #include <ctime>
 #include <iomanip>
 #include <iostream>
@@ -333,10 +334,11 @@ bool SerialCommandSender::send_command(const Command &cmd,
   char buffer[256]; // Max response size
   int bytes_read = 0;
   std::string response_string_raw = "";
-  long start_time = clock();
+  const auto start_time = std::chrono::steady_clock::now();
 
   // Loop to read data until timeout or sufficient data received
-  while ((clock() - start_time) * 1000 / CLOCKS_PER_SEC <
+  while (std::chrono::duration_cast<std::chrono::milliseconds>(
+             std::chrono::steady_clock::now() - start_time).count() <
          TIMEOUT_MILLISECONDS) {
     bytes_read = sp_nonblocking_read(port, buffer, sizeof(buffer) - 1);
 
@@ -561,11 +563,12 @@ void SerialCommandSender::loop_on_read() {
     std::string accumulated_data;
 
     while (m_streaming) {
-      long start_time = clock();
+      const auto start_time = std::chrono::steady_clock::now();
       bool got_data_this_cycle = false;
 
       // Read data until we have a complete frame or timeout
-      while ((clock() - start_time) * 1000 / CLOCKS_PER_SEC <
+      while (std::chrono::duration_cast<std::chrono::milliseconds>(
+                 std::chrono::steady_clock::now() - start_time).count() <
              TIMEOUT_MILLISECONDS) {
         int current_read =
             sp_nonblocking_read(port, buffer, sizeof(buffer) - 1);
